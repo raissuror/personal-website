@@ -135,6 +135,12 @@ Everything runs on one **Cloudflare Worker** (`wrangler.jsonc`): it serves the s
 **Link previews** need absolute URLs. Production builds read `SITE_URL` from `.env.production`
 (currently `https://raissabilullah.my.id`); a `SITE_URL` set in the build settings overrides it.
 
+### Database changes
+
+Cloudflare's Git builds don't run database migrations. When a pull request adds a file to
+`migrations/`, apply it **before merging**: `npm run db:migrate`. Migrations here only add tables
+and columns, so the live version keeps working with them.
+
 ### Moving from Cloudflare Pages to Workers (one time)
 
 1. `npx wrangler login`
@@ -171,7 +177,11 @@ Visitors open it from the notice board in the camp, the HUD (**GUESTBOOK**), or 
 - **Anti-spam**: Turnstile on every post, a honeypot field, 2 posts / 10 min and 5 / day per
   device or network, 150 posts / day for the whole board, duplicate messages refused, max 3 links.
   Limits live in `src/guestbook/rules.ts`.
-- **Notifications**: each new post goes to Telegram and/or Discord with a signed **moderation link**.
+- **Thumbs up**: one per device per post (tap again to undo), at most 3 per post from one network.
+- **Comments**: short Markdown replies under a note, with the same Turnstile check, rate limits
+  (5 per 10 min, 20 per day per visitor) and moderation as posts.
+- **Sorting**: *Top* (thumbs up + comments, then newest) or *New*.
+- **Notifications**: each new post or comment goes to Telegram and/or Discord with a signed **moderation link**.
 - **Moderation**: the link opens a private page with *Hide*, *Ban author*, *Unban* and *Delete*.
   A ban is a **shadow ban**: the author's posts disappear for everyone else, new posts are hidden
   silently, but the author still sees their own posts, so they don't know to switch device.
