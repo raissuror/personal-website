@@ -6,10 +6,15 @@ import { useTypewriter } from '../hooks/useTypewriter';
 import { ProjectCard } from './ProjectCard';
 import { NpcPortrait } from './NpcPortrait';
 import { sound } from '../audio/sound';
+import { GuestbookBoard } from './Guestbook';
 
 /** Ignore auto-repeat, and let a focused button handle its own Enter/Space. */
 const isButtonActivation = (e: KeyboardEvent) =>
   (e.key === 'Enter' || e.key === ' ') && e.target instanceof HTMLButtonElement;
+
+/** Typing in a form field: only Escape should reach the panel's shortcuts. */
+const isTyping = (e: KeyboardEvent) =>
+  e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement;
 
 // ------------------------------------------------------------------ dialogue
 
@@ -149,6 +154,7 @@ function Panel({ title, kicker, icon, contentKey, prev, next, onClose, children 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.repeat || isButtonActivation(e)) return;
       const key = e.key.toLowerCase();
+      if (isTyping(e) && key !== 'escape') return;
       if (key === 'escape' || key === 'e') {
         e.preventDefault();
         onClose();
@@ -188,16 +194,20 @@ function Panel({ title, kicker, icon, contentKey, prev, next, onClose, children 
           {children}
         </div>
 
-        <footer className="section-footer">
-          <button type="button" className="px-btn px-btn--ghost px-btn--sm" disabled={!prev} onClick={() => prev?.go()}>
-            &lt; {prev?.label.toUpperCase() ?? ''}
-          </button>
+        <footer className={`section-footer ${prev || next ? '' : 'section-footer--hint-only'}`}>
+          {(prev || next) && (
+            <button type="button" className="px-btn px-btn--ghost px-btn--sm" disabled={!prev} onClick={() => prev?.go()}>
+              &lt; {prev?.label.toUpperCase() ?? ''}
+            </button>
+          )}
           <span className="section-hint">
             <span className="key">ESC</span> back to the camp
           </span>
-          <button type="button" className="px-btn px-btn--ghost px-btn--sm" disabled={!next} onClick={() => next?.go()}>
-            {next?.label.toUpperCase() ?? ''} &gt;
-          </button>
+          {(prev || next) && (
+            <button type="button" className="px-btn px-btn--ghost px-btn--sm" disabled={!next} onClick={() => next?.go()}>
+              {next?.label.toUpperCase() ?? ''} &gt;
+            </button>
+          )}
         </footer>
       </div>
     </div>
@@ -259,6 +269,21 @@ export function ProjectModal({ id, onClose, onNavigate }: ProjectModalProps) {
       onClose={onClose}
     >
       <ProjectCard project={project} detailed />
+    </Panel>
+  );
+}
+
+/** The guestbook board, opened from its notice board in the camp or the HUD. */
+export function GuestbookModal({ onClose }: { onClose: () => void }) {
+  return (
+    <Panel
+      title="Guestbook"
+      kicker="notes pinned by visitors"
+      icon={<span className="section-icon glyph" aria-hidden>✎</span>}
+      contentKey="guestbook"
+      onClose={onClose}
+    >
+      <GuestbookBoard />
     </Panel>
   );
 }

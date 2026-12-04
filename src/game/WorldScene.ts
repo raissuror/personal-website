@@ -10,7 +10,7 @@ import { objectsIn, type WorldData } from './world';
 const WALK_SPEED = 66;
 const RUN_SPEED = 104;
 /** Max distance (px) between the player's feet and a spot to interact, per kind. */
-const TALK_RADIUS: Record<SpotKind, number> = { npc: 28, project: 26, secret: 18, trail: 20 };
+const TALK_RADIUS: Record<SpotKind, number> = { npc: 28, project: 26, secret: 18, trail: 20, board: 22 };
 /** NPCs notice you (a "!" pops up) the first time you come this close. */
 const GREET_RADIUS = 64;
 /** Ignore talk input briefly after a modal closes, so the closing key press doesn't reopen it. */
@@ -125,6 +125,7 @@ export class WorldScene extends Phaser.Scene {
     this.createProjectSpots();
     this.createSecretSpots(solids);
     this.createTrail(solids);
+    this.createBoard(solids);
     this.createPlayer(solids);
     this.createBubble();
     this.createLighting();
@@ -185,6 +186,20 @@ export class WorldScene extends Phaser.Scene {
       g.fillStyle(0x7fc4a4).fillRect(2, 1, 5, 3);
       g.fillStyle(0xf2e6c4).fillRect(3, 2, 3, 1);
       g.fillStyle(0xb98a5a).fillRect(7, 2, 2, 1);
+    });
+    // Guestbook notice board: snowy wooden board on two posts, with pinned notes.
+    draw('guestbook-board', 26, 28, (g) => {
+      g.fillStyle(INK).fillRect(3, 10, 5, 18).fillRect(18, 10, 5, 18).fillRect(0, 1, 26, 18);
+      g.fillStyle(0x6b4429).fillRect(4, 18, 3, 10).fillRect(19, 18, 3, 10);
+      g.fillStyle(0xa8714a).fillRect(1, 2, 24, 15);
+      g.fillStyle(0x8a5a3b).fillRect(1, 9, 24, 1);
+      g.fillStyle(SNOW).fillRect(0, 0, 26, 2).fillRect(2, 2, 5, 1).fillRect(15, 2, 7, 1);
+      g.fillStyle(0xfffef8).fillRect(3, 4, 6, 5).fillRect(5, 11, 7, 4);
+      g.fillStyle(0xb9d6de).fillRect(11, 4, 5, 6);
+      g.fillStyle(0xf4d58d).fillRect(18, 4, 5, 5);
+      g.fillStyle(0xe3eef0).fillRect(15, 11, 7, 4);
+      g.fillStyle(0x9fb4bf).fillRect(4, 6, 4, 1).fillRect(6, 13, 5, 1).fillRect(16, 13, 5, 1);
+      g.fillStyle(EMBER).fillRect(5, 4, 1, 1).fillRect(13, 4, 1, 1).fillRect(20, 4, 1, 1).fillRect(8, 11, 1, 1).fillRect(18, 11, 1, 1);
     });
 
     if (!this.textures.exists('glow')) {
@@ -347,6 +362,16 @@ export class WorldScene extends Phaser.Scene {
       const label = this.addLabel(o.x, o.y - 30, CAREER[i].when.toUpperCase());
       this.spots.push({ kind: 'trail', id: String(i), x: o.x, y: o.y + 4, radius: TALK_RADIUS.trail, label });
     });
+  }
+
+  /** The guestbook notice board (Board layer in the map). */
+  private createBoard(solids: Phaser.Physics.Arcade.StaticGroup) {
+    for (const o of objectsIn(this.world.map, 'Board')) {
+      this.add.image(o.x, o.y, 'guestbook-board').setOrigin(0.5, 1).setDepth(o.y - 3);
+      solids.add(this.add.zone(o.x, o.y - 3, 22, 6));
+      const label = this.addLabel(o.x, o.y - 36, 'GUESTBOOK');
+      this.spots.push({ kind: 'board', id: o.name, x: o.x, y: o.y + 4, radius: TALK_RADIUS.board, label });
+    }
   }
 
   private createPlayer(solids: Phaser.Physics.Arcade.StaticGroup) {
@@ -528,6 +553,7 @@ export class WorldScene extends Phaser.Scene {
     if (spot.kind === 'npc') return spot.y - 38;
     if (spot.kind === 'project') return spot.y - 30;
     if (spot.kind === 'trail') return spot.y - 40;
+    if (spot.kind === 'board') return spot.y - 44;
     return spot.id === 'fox' ? spot.y - 30 : spot.y - 12;
   }
 

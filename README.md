@@ -129,11 +129,63 @@ Moving a prop does **not** move its collision rectangle. Move both together. Onl
 
 ## 🚀 Deployment
 
-The site is a static build (`npm run build` → `dist/`), deployed on Cloudflare Pages.
+Everything runs on one **Cloudflare Worker** (`wrangler.jsonc`): it serves the static build from
+`dist/` and the guestbook API under `/api/*`. Guestbook data lives in **Cloudflare D1**.
 
 **Link previews** need absolute URLs. Production builds read `SITE_URL` from `.env.production`
-(currently `https://raissabilullah.my.id`); a `SITE_URL` set in the Pages build settings overrides
-it. Dev builds fall back to Cloudflare's `CF_PAGES_URL` or relative paths.
+(currently `https://raissabilullah.my.id`); a `SITE_URL` set in the build settings overrides it.
+
+### Moving from Cloudflare Pages to Workers (one time)
+
+1. `npx wrangler login`
+2. Create the database: `npx wrangler d1 create outpost-guestbook`, then paste the printed
+   `database_id` into `wrangler.jsonc`.
+3. Create the tables: `npm run db:migrate`
+4. Create a **Turnstile** widget (Cloudflare dashboard → Turnstile → Add widget, hostname
+   `raissabilullah.my.id`). The site key is public; the secret key is not.
+5. Set the secrets:
+   ```bash
+   npx wrangler secret put TURNSTILE_SECRET     # Turnstile secret key
+   npx wrangler secret put IP_SALT              # any long random string: openssl rand -hex 32
+   npx wrangler secret put MOD_SECRET           # another long random string
+   # optional notifications (set one or both)
+   npx wrangler secret put TELEGRAM_BOT_TOKEN   # from @BotFather
+   npx wrangler secret put TELEGRAM_CHAT_ID     # your chat id (message the bot, then open
+                                                # https://api.telegram.org/bot<TOKEN>/getUpdates)
+   npx wrangler secret put DISCORD_WEBHOOK_URL  # Server settings → Integrations → Webhooks
+   ```
+6. Put the Turnstile **site key** in `.env.production` as `VITE_TURNSTILE_SITE_KEY` (it's public),
+   then deploy: `npm run deploy`
+   (or connect the repo in Workers → Create → Import a repository, build command `npm run build`,
+   deploy command `npx wrangler deploy`).
+7. Move the custom domain: remove it from the old Pages project, then add it to the Worker
+   (Worker → Settings → Domains & Routes). Delete the Pages project once the Worker serves the site.
+
+## 📝 Guestbook
+
+Visitors open it from the notice board in the camp, the HUD (**GUESTBOOK**), or the summary page.
+
+- **Formatting**: Markdown plus `<b> <i> <u> <s> <em> <strong> <code> <mark> <br>` without attributes.
+  `src/guestbook/markdown.ts` escapes everything first and only adds those tags back, so posts can't
+  run scripts or inject HTML. `public/_headers` adds a Content-Security-Policy as a second layer.
+- **Anti-spam**: Turnstile on every post, a honeypot field, 2 posts / 10 min and 5 / day per
+  device or network, 150 posts / day for the whole board, duplicate messages refused, max 3 links.
+  Limits live in `src/guestbook/rules.ts`.
+- **Notifications**: each new post goes to Telegram and/or Discord with a signed **moderation link**.
+- **Moderation**: the link opens a private page with *Hide*, *Ban author*, *Unban* and *Delete*.
+  A ban is a **shadow ban**: the author's posts disappear for everyone else, new posts are hidden
+  silently, but the author still sees their own posts, so they don't know to switch device.
+  Bans match the device id *or* the hashed IP. Raw IPs are never stored.
+- **Limits of bans**: without logins nobody can fully stop a determined person who clears their
+  browser *and* changes network. Banning by IP can also hide posts from others on the same network
+  (office, mobile carrier); use *Unban* if that happens.
+
+Handy commands:
+
+```bash
+npx wrangler d1 execute outpost-guestbook --remote --command "SELECT id, name, status, created_at FROM posts ORDER BY created_at DESC LIMIT 20"
+npx wrangler d1 execute outpost-guestbook --remote --command "DELETE FROM bans"   # unban everyone
+```
 
 ## 🔧 Development
 
@@ -143,6 +195,12 @@ it. Dev builds fall back to Cloudflare's `CF_PAGES_URL` or relative paths.
 - `npm run build` - Build for production
 - `npm run preview` - Preview production build
 - `npm run lint` - Run ESLint
+- `npm run cf:dev` - Build and run the full site + guestbook API locally on http://localhost:8787
+  (first time: `cp .dev.vars.example .dev.vars` and `npm run db:migrate:local`)
+- `npm run deploy` - Build and deploy to Cloudflare
+- `npm run db:migrate` - Apply database migrations to production D1
+
+Wrangler 4.86 is pinned because newer versions need Node 22+.
 
 ### Adding New Features
 

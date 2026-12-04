@@ -7,7 +7,11 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "cf:dev": "VITE_TURNSTILE_SITE_KEY=${VITE_TURNSTILE_SITE_KEY:-1x00000000000000000000AA} vite build && wrangler dev",
+    "deploy": "npm run build && wrangler deploy",
+    "db:migrate:local": "wrangler d1 migrations apply outpost-guestbook --local",
+    "db:migrate": "wrangler d1 migrations apply outpost-guestbook --remote"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.10",
@@ -17,6 +21,7 @@
     "tailwindcss": "^4.1.10"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261202.1",
     "@eslint/js": "^9.25.0",
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
@@ -29,6 +34,7 @@
     "postcss": "^8.5.6",
     "typescript": "~5.8.3",
     "typescript-eslint": "^8.30.1",
-    "vite": "^6.3.5"
+    "vite": "^6.3.5",
+    "wrangler": "4.86.0"
   }
 }

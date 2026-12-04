@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { GameCanvas } from './components/GameCanvas'
 import { Hud } from './components/Hud'
-import { DialogueBox, NpcDialogue, ProjectModal, SectionModal } from './components/ProfileModal'
+import { DialogueBox, GuestbookModal, NpcDialogue, ProjectModal, SectionModal } from './components/ProfileModal'
 import { FieldReport } from './components/FieldReport'
 import { NpcPortrait } from './components/NpcPortrait'
 import { SummaryPage } from './components/SummaryPage'
@@ -16,6 +16,7 @@ type Modal =
   | { type: 'dialogue'; npc: NpcId }
   | { type: 'section'; npc: NpcId }
   | { type: 'project'; id: string }
+  | { type: 'guestbook' }
   /** A secret or a career signpost. */
   | { type: 'note'; key: string; name: string; text: string; sprite?: string }
   | null
@@ -91,6 +92,8 @@ function App() {
         if (!secret) return
         setFound((prev) => (prev.has(id) ? prev : new Set(prev).add(id)))
         setModal({ type: 'note', key: `secret-${id}`, name: secret.title, text: secret.text, sprite: secret.sprite })
+      } else if (kind === 'board') {
+        setModal({ type: 'guestbook' })
       } else if (kind === 'trail') {
         const stop = CAREER[Number(id)]
         if (!stop) return
@@ -122,6 +125,10 @@ function App() {
   const showReport = useCallback(() => setReport('open'), [])
   const closeReport = useCallback(() => setReport('closed'), [])
   const showSummary = useCallback(() => setView('summary'), [setView])
+  const showGuestbook = useCallback(() => {
+    setIntroOpen(false)
+    setModal({ type: 'guestbook' })
+  }, [])
   const showGame = useCallback(() => setView('game'), [setView])
 
   if (view === 'summary') return <SummaryPage onPlay={showGame} />
@@ -137,6 +144,7 @@ function App() {
         onShowIntro={showIntro}
         onShowReport={showReport}
         onShowSummary={showSummary}
+        onShowGuestbook={showGuestbook}
       />
 
       {introOpen && <WelcomeCard onStart={startExploring} onOpenSection={openSection} onShowSummary={showSummary} />}
@@ -145,6 +153,7 @@ function App() {
         <NpcDialogue key={modal.npc} npc={modal.npc} onContinue={continueDialogue} onClose={closeModal} />
       )}
       {modal?.type === 'section' && <SectionModal npc={modal.npc} onClose={closeModal} onNavigate={openSection} />}
+      {modal?.type === 'guestbook' && <GuestbookModal onClose={closeModal} />}
       {modal?.type === 'project' && <ProjectModal id={modal.id} onClose={closeModal} onNavigate={openProject} />}
       {modal?.type === 'note' && (
         <DialogueBox

@@ -13,6 +13,7 @@ interface HudProps {
   onShowIntro: () => void;
   onShowReport: () => void;
   onShowSummary: () => void;
+  onShowGuestbook: () => void;
 }
 
 /** Blur after a mouse/touch click so Space/Enter go back to the game instead of re-pressing the button. */
@@ -21,7 +22,7 @@ const blurIfPointer = (e: React.MouseEvent<HTMLElement>) => {
 };
 
 /** Top-left chip with progress; expands into controls and a "who to find" list. */
-export function Hud({ met, secretsFound, secretsTotal, onOpenSection, onShowIntro, onShowReport, onShowSummary }: HudProps) {
+export function Hud({ met, secretsFound, secretsTotal, onOpenSection, onShowIntro, onShowReport, onShowSummary, onShowGuestbook }: HudProps) {
   const touch = useTouchControls();
   const soundOn = useSoundEnabled();
   const allMet = met.size === NPC_ORDER.length;
@@ -30,7 +31,7 @@ export function Hud({ met, secretsFound, secretsTotal, onOpenSection, onShowIntr
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.key.toLowerCase() !== 'm') return;
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
       sound.toggle();
     };
     window.addEventListener('keydown', onKeyDown);
@@ -153,6 +154,16 @@ export function Hud({ met, secretsFound, secretsTotal, onOpenSection, onShowIntr
               }}
             >
               READ AS A PAGE &gt;
+            </button>
+            <button
+              type="button"
+              className="px-btn px-btn--sm hud-summary"
+              onClick={(e) => {
+                blurIfPointer(e);
+                onShowGuestbook();
+              }}
+            >
+              <span className="glyph" aria-hidden>✎</span> GUESTBOOK
             </button>
           </section>
         </div>

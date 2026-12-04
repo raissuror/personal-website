@@ -1,0 +1,31 @@
+// Cloudflare Worker: serves the built site from ./dist and the guestbook API under /api.
+// Setup steps: see README "Guestbook" section.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "profile-website-game",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-05-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // Only /api goes through the Worker; everything else is served straight from the asset store.
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "outpost-guestbook",
+      "database_id": "805b8bde-508c-47de-8898-41bf69029099",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Custom domains: Cloudflare creates the DNS records and certificates on deploy.
+  "routes": [
+    { "pattern": "raissabilullah.my.id", "custom_domain": true },
+    { "pattern": "www.raissabilullah.my.id", "custom_domain": true }
+  ],
+  // The site is only served on the custom domains above (no *.workers.dev address).
+  "workers_dev": false,
+  "observability": { "enabled": true }
+}

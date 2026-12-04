@@ -8,8 +8,8 @@
  "tilewidth": 16,
  "tileheight": 16,
  "infinite": false,
- "nextlayerid": 12,
- "nextobjectid": 345,
+ "nextlayerid": 13,
+ "nextobjectid": 346,
  "backgroundcolor": "#3c6072",
  "layers": [
   {
@@ -9867,6 +9867,30 @@
    "visible": true,
    "x": 0,
    "y": 0
+  },
+  {
+   "id": 12,
+   "name": "Board",
+   "type": "objectgroup",
+   "draworder": "topdown",
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0,
+   "objects": [
+    {
+     "id": 345,
+     "name": "guestbook",
+     "type": "board",
+     "point": true,
+     "x": 418,
+     "y": 505,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true
+    }
+   ]
   }
  ],
  "tilesets": [
@@ -9883,7 +9907,7 @@
   {
    "name": "title",
    "type": "string",
-   "value": "North Pole \u2014 Outpost"
+   "value": "North Pole — Outpost"
   },
   {
    "name": "objective",
