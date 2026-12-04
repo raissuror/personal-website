@@ -3,6 +3,7 @@ import { CONTACTS } from '../content/contacts';
 import { CAREER } from '../content/career';
 import { PROJECTS } from '../content/projects';
 import { AboutContent, ContactContent, SkillsContent } from './profile-modal';
+import { GuestbookBoard } from './Guestbook';
 import { NpcPortrait } from './NpcPortrait';
 import { ProjectCard } from './ProjectCard';
 
@@ -42,6 +43,7 @@ export function SummaryPage({ onPlay }: SummaryPageProps) {
               <a key={id} href={`#summary-${id}`}>{NPCS[id].section}</a>
             ))}
             {CAREER.length > 0 && <a href="#summary-career">Career</a>}
+            <a href="#summary-guestbook">Guestbook</a>
           </nav>
         </div>
       </header>
@@ -81,6 +83,10 @@ export function SummaryPage({ onPlay }: SummaryPageProps) {
 
         <SummarySection id="contact" title="Contact" icon={portrait('contact')}>
           <ContactContent />
+        </SummarySection>
+
+        <SummarySection id="guestbook" title="Guestbook">
+          <GuestbookBoard />
         </SummarySection>
 
         <footer className="summary-footer">

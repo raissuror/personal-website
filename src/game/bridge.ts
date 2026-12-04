@@ -22,8 +22,8 @@ export const RegistryKey = {
   VIRTUAL_MOVE: 'virtualMove',
 } as const;
 
-/** Things you can walk up to: the four locals, project landmarks, hidden secrets, trail signposts. */
-export type SpotKind = 'npc' | 'project' | 'secret' | 'trail';
+/** Things you can walk up to: the four locals, project landmarks, hidden secrets, trail signposts, the guestbook board. */
+export type SpotKind = 'npc' | 'project' | 'secret' | 'trail' | 'board';
 
 export interface SpotRef {
   kind: SpotKind;
