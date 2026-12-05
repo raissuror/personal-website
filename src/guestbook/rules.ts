@@ -29,6 +29,29 @@ export const LIMITS = {
   pageSize: 30,
 } as const;
 
+export const COMMENT_LIMITS = {
+  bodyMin: 2,
+  bodyMax: 500,
+  bodyLinksMax: 2,
+  /** Per visitor (IP or device): comments per 10 minutes, and per day. */
+  burst: 5,
+  daily: 20,
+  /** Whole board: new comments per day. */
+  boardDaily: 300,
+  /** Most comments returned for one post. */
+  perPostMax: 200,
+} as const;
+
+export const LIKE_LIMITS = {
+  /** Thumbs up from one network on one post (people sharing an office or mobile network). */
+  perPostPerNetwork: 3,
+  /** Thumbs up actions from one network per hour. */
+  hourly: 120,
+} as const;
+
+export const SORTS = ['top', 'new'] as const;
+export type Sort = (typeof SORTS)[number];
+
 export interface PublicPost {
   id: string;
   name: string;
@@ -37,6 +60,24 @@ export interface PublicPost {
   body: string;
   link: string | null;
   createdAt: number;
+  likes: number;
+  comments: number;
+  /** This visitor already gave it a thumbs up. */
+  liked: boolean;
+}
+
+export interface PublicComment {
+  id: string;
+  postId: string;
+  name: string;
+  /** Raw Markdown, rendered like post bodies. */
+  body: string;
+  createdAt: number;
+}
+
+export interface NewComment {
+  name: string;
+  body: string;
 }
 
 export interface NewPost {
@@ -84,4 +125,17 @@ export function validatePost(input: Partial<Record<keyof NewPost, unknown>>): { 
   if (link && (link.length > LIMITS.linkMax || !isHttpUrl(link))) return { ok: false, error: 'The link must start with https://' };
 
   return { ok: true, post: { name, category, body, link } };
+}
+
+export function validateComment(input: Partial<Record<keyof NewComment, unknown>>): { ok: true; comment: NewComment } | { ok: false; error: string } {
+  const name = cleanText(String(input.name ?? ''), false);
+  const body = cleanText(String(input.body ?? ''), true);
+
+  if (!name) return { ok: false, error: 'Add your name.' };
+  if (name.length > LIMITS.nameMax) return { ok: false, error: `Name is too long (max ${LIMITS.nameMax}).` };
+  if (body.length < COMMENT_LIMITS.bodyMin) return { ok: false, error: 'Write a little more.' };
+  if (body.length > COMMENT_LIMITS.bodyMax) return { ok: false, error: `Comment is too long (max ${COMMENT_LIMITS.bodyMax}).` };
+  if (countLinks(body) > COMMENT_LIMITS.bodyLinksMax) return { ok: false, error: `Up to ${COMMENT_LIMITS.bodyLinksMax} links in a comment, please.` };
+
+  return { ok: true, comment: { name, body } };
 }

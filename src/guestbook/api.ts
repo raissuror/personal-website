@@ -1,4 +1,4 @@
-import type { NewPost, PublicPost } from './rules';
+import type { NewComment, NewPost, PublicComment, PublicPost, Sort } from './rules';
 
 /** Cloudflare's always-pass test key in dev; the real key comes from VITE_TURNSTILE_SITE_KEY at build time. */
 export const TURNSTILE_SITE_KEY: string =
@@ -28,16 +28,55 @@ async function read<T>(res: Response): Promise<T> {
   return data;
 }
 
-export async function fetchPosts(before?: number): Promise<{ posts: PublicPost[]; nextBefore: number | null }> {
-  const qs = before ? `?before=${before}` : '';
-  return read(await fetch(`/api/guestbook${qs}`, { headers: { 'x-device-id': deviceId() } }));
+const deviceHeaders = () => ({ 'x-device-id': deviceId() });
+
+const postJson = (url: string, body: Record<string, unknown>) =>
+  fetch(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ ...body, deviceId: deviceId() }),
+  });
+
+export async function fetchPosts(sort: Sort, offset = 0): Promise<{ posts: PublicPost[]; nextOffset: number | null }> {
+  const qs = new URLSearchParams({ sort, offset: String(offset) });
+  return read(await fetch(`/api/guestbook?${qs}`, { headers: deviceHeaders() }));
 }
 
 export async function submitPost(post: NewPost & { website: string; turnstileToken: string }): Promise<PublicPost | null> {
-  const res = await fetch('/api/guestbook', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ ...post, deviceId: deviceId() }),
-  });
-  return (await read<{ post: PublicPost | null }>(res)).post;
+  return (await read<{ post: PublicPost | null }>(await postJson('/api/guestbook', { ...post }))).post;
 }
+
+export async function setLiked(postId: string, liked: boolean): Promise<{ liked: boolean; likes: number }> {
+  return read(await postJson('/api/guestbook/like', { postId, liked }));
+}
+
+export async function fetchComments(postId: string): Promise<PublicComment[]> {
+  const qs = new URLSearchParams({ postId });
+  return (await read<{ comments: PublicComment[] }>(await fetch(`/api/guestbook/comments?${qs}`, { headers: deviceHeaders() }))).comments;
+}
+
+export async function submitComment(
+  postId: string,
+  comment: NewComment & { website: string; turnstileToken: string },
+): Promise<PublicComment | null> {
+  return (await read<{ comment: PublicComment | null }>(await postJson('/api/guestbook/comments', { postId, ...comment }))).comment;
+}
+
+const NAME_KEY = 'outpost:guestbook-name';
+
+/** The name used last time, to prefill comment forms. */
+export const rememberedName = (): string => {
+  try {
+    return localStorage.getItem(NAME_KEY) ?? '';
+  } catch {
+    return '';
+  }
+};
+
+export const rememberName = (name: string) => {
+  try {
+    localStorage.setItem(NAME_KEY, name);
+  } catch {
+    // Storage blocked: just no prefill next time.
+  }
+};

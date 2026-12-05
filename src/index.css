@@ -952,3 +952,44 @@
     .guestbook-note-date { margin-left: 0; }
   }
 }
+
+/* Guestbook: sorting, thumbs up, comments */
+@layer components {
+  .guestbook-sort { display: flex; gap: 8px; }
+  .guestbook-sort button {
+    padding: 7px 12px 6px;
+    font: 9px var(--font-display);
+    color: var(--ink-soft);
+    background: transparent;
+    box-shadow: var(--frame-sm);
+    cursor: pointer;
+  }
+  .guestbook-sort button:hover { background: var(--frost); color: var(--ink); }
+  .guestbook-sort button.is-active { color: #fff8ec; background: var(--ember); }
+
+  .guestbook-note-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .guestbook-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px 2px;
+    font: 500 15px var(--font-body);
+    color: var(--ink-soft);
+    background: var(--paper);
+    box-shadow: var(--frame-sm);
+    cursor: pointer;
+  }
+  .guestbook-action:hover { background: var(--frost); color: var(--ink); }
+  .guestbook-action.is-active { color: var(--ink); background: var(--ice); }
+  .guestbook-action .glyph { font-size: 14px; }
+
+  .guestbook-thread { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; padding: 10px 0 0 12px; border-top: 2px dashed var(--ice); }
+  .guestbook-comments { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .guestbook-comment { padding: 8px 10px; background: var(--paper); box-shadow: var(--frame-sm); overflow-wrap: anywhere; }
+  .guestbook-comment .guestbook-md { font-size: 16px; }
+  .guestbook-comment-name { font-size: 16px; }
+  .guestbook-thread .guestbook-empty { margin: 0; text-align: left; font-size: 15px; }
+  .guestbook-reply { align-self: flex-start; }
+  .guestbook-form--comment { padding: 10px; background: var(--snow); box-shadow: var(--frame-sm); }
+  .guestbook-form--comment textarea { min-height: 72px; }
+}
